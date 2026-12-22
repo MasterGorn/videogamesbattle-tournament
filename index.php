@@ -142,11 +142,18 @@ try {
     $method=$_SERVER['REQUEST_METHOD'];
     $path=explode('?',$_SERVER['REQUEST_URI'],2)[0];
     $page=(bool)preg_match(VGB_PAGE,$path);
+    $target=$page && !str_starts_with($path,'//') ? $path : '/';
+    if (rtrim($target,'/')==='/jeux' && ($_GET['selection']??null)==='metacritic') $target='/jeux?selection=metacritic';
     $read=in_array($method,['GET','HEAD'],true);
     if (!$read && $method!=='POST') deny(405,'method_not_allowed');
+    // Keep existing chess bookmarks working, without forwarding any user input.
+    if ($read && $path==='/play.html') {
+        header('Location: https://vgbattle.vercel.app/play.html',true,302);
+        exit;
+    }
     if (empty($_SERVER['HTTPS']) || $_SERVER['HTTPS']==='off') {
         if (!$read) deny(403,'https_required');
-        header('Location: '.$origin.($page?$path:'/'),true,302);
+        header('Location: '.$origin.$target,true,302);
         exit;
     }
     if (!$read) {
@@ -163,7 +170,7 @@ try {
     if ($method==='POST' && $path==='/_access') {
         $pass=$_POST['password']??null;
         $next=$_POST['next']??'/';
-        if (!is_string($next) || !preg_match(VGB_PAGE,$next) || str_starts_with($next,'//')) $next='/';
+        if ($next!=='/jeux?selection=metacritic' && (!is_string($next) || !preg_match(VGB_PAGE,$next) || str_starts_with($next,'//'))) $next='/';
         throttle($dir);
         if (!is_string($pass) || strlen($pass)>64 || str_contains($pass,"\0") || !password_verify($pass,$hash)) gate($next,'Mot de passe incorrect.');
         startSession();
@@ -186,7 +193,7 @@ try {
         session_write_close();
     }
     if (!$user) {
-        if ($read && $page) gate($path);
+        if ($read && $page) gate($target);
         deny();
     }
     if (str_starts_with($path,'/api/')) {
