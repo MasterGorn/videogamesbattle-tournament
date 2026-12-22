@@ -1,8 +1,9 @@
 import {languages} from './media.js?v=1';
-import {translations} from './translations.js?v=4';
+import {translations} from './translations.js?v=5';
 export {languages, media, plannedStart} from './media.js?v=1';
 
-let locale = localStorage.getItem('vgb-language');
+let locale;
+try { locale = localStorage.getItem('vgb-language'); } catch { /* Optional preference. */ }
 if (!Object.hasOwn(languages, locale)) {
   locale = navigator.languages.map(value => value.split('-')[0]).find(value => Object.hasOwn(languages, value)) || 'en';
 }
@@ -10,7 +11,7 @@ export const language = () => locale;
 export function setLanguage(value) {
   if (!Object.hasOwn(languages, value)) return;
   locale = value;
-  localStorage.setItem('vgb-language', value);
+  try { localStorage.setItem('vgb-language', value); } catch { /* Keep it in memory. */ }
 }
 document.documentElement.lang = locale;
 
@@ -344,7 +345,7 @@ La phase finale ne peut commencer qu’après l’intégration du GOTY 2029 et l
 Le Metascore est la note agrégée des critiques, pas la note des utilisateurs. Pour chaque famille de jeu, la version et la plateforme au Metascore le plus élevé sont retenues. L’année affichée correspond à cette version.|The Metascore aggregates critic reviews. Each game is represented by the version and platform with the highest Metascore, and the displayed year refers to that version.
 Les favoris restent sur ton appareil. Les préférences de suivi n’ajoutent aucun vote. La présélection et les règles sont figées au lancement de l’édition.|Favourites stay on your device and do not count as votes. The rules and the initial selection are fixed when the tournament begins.
 Accès privé · Votes officiels|Private access · Official votes
-Tes votes comptent pour le tournoi. Ton choix est définitif, une voix par duel. Un cookie conservé un an après ta dernière connexion te permet de retrouver tes votes sur ce navigateur, même après déconnexion. Utilise toujours le même navigateur et garde ce cookie. Tes favoris restent sur cet appareil.|Your votes count. One final choice per duel. Keep using this browser and its voting cookie, which lasts one year after your last login, even after signing out. Favourites stay on this device.
+Chaque compte Gmail dispose d’une voix par duel. Ton choix est définitif. Le serveur enregistre tes votes et les scores en base de données. Reconnecte-toi avec le même compte Google pour retrouver tes votes sur tous tes appareils. Tes favoris restent sur cet appareil.|Each Gmail account gets one vote per match. Your choice is final. The server stores votes and scores in a database. Sign in with the same Google account to see your votes on any device. Favourites stay on this device.
 Accès privé · Votes de test|Private access · Test votes
 Quitter|Exit
 Cette session te permet de tester le tournoi sans adresse e-mail. Les votes de test sont séparés du tournoi public. Tes favoris restent dans ton navigateur.|This session lets you test the tournament without an email address. Test votes are kept separate from the public tournament. Your favourites stay in your browser.

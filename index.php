@@ -51,7 +51,7 @@ p{color:#ffb297;margin:0 0 16px;font-size:14px}
 </style></head><body><main>
 <img alt="Video Games Battle" width="1256" style="height:auto" src="data:image/svg+xml;base64,{$logo}">
 <form method="post" action="/_access"><h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg>Accès privé</h1>
-<p>Votes officiels · Chaque choix en duel est définitif. Garde le même navigateur et son cookie de vote pour retrouver tes choix.</p>
+<p>Votes officiels · Entre le mot de passe du tournoi, puis connecte-toi avec ton compte Gmail. Une seule voix par compte et par duel.</p>
 <input type="hidden" name="next" value="{$target}">
 <label for="password">Mot de passe</label><input id="password" type="password" name="password" autocomplete="current-password" maxlength="160" required>
 {$hint}<button>Entrer dans l’arène &nbsp; →</button></form></main></body></html>
@@ -162,6 +162,7 @@ try {
         exit;
     }
     if (!$read) {
+        if ($host!=='www.videogamesbattle.com') deny(403,'invalid_origin');
         if (($_SERVER['HTTP_ORIGIN']??'')!==$origin || ($_SERVER['HTTP_SEC_FETCH_SITE']??'')==='cross-site') deny(403,'invalid_origin');
         if ((int)($_SERVER['CONTENT_LENGTH']??0)>16384) deny(413,'request_too_large');
     }
@@ -171,7 +172,9 @@ try {
     if (!is_file($credentials)) deny(503,'setup_required');
     $hash=trim(file_get_contents($credentials));
     if (strlen($hash)!==60) deny(503,'setup_required');
-    $version=hash('sha256','official-v1'.$hash.$host);
+    require_once __DIR__.'/google.php';
+    $client = vgb_google_client_id($dir);
+    $version = hash('sha256', 'gmail-v1'.$hash.$host.$client);
     if ($method==='POST' && $path==='/_access') {
         $pass=$_POST['password']??null;
         $next=$_POST['next']??'/';
@@ -179,37 +182,78 @@ try {
         throttle($dir);
         if (!is_string($pass) || strlen($pass)>64 || str_contains($pass,"\0") || !password_verify($pass,$hash)) gate($next,'Mot de passe incorrect.');
         startSession();
-        session_regenerate_id(true);
-        // The persistent browser token never grants access without the password session.
-        $token=$_COOKIE['__Host-VGBVoter']??'';
-        if (!is_string($token) || !preg_match('/^[a-f0-9]{64}$/D',$token)) $token=bin2hex(random_bytes(32));
-        setcookie('__Host-VGBVoter',$token,['expires'=>time()+365*86400,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
-        $_SESSION=['vgb'=>hash('sha256',$token),'until'=>time()+VGB_TTL,'version'=>$version];
+        if (!session_regenerate_id(true)) throw new RuntimeException('Session');
+        // Passing the private gate never grants voting rights.
+        $_SESSION = ['until'=>time()+VGB_TTL, 'version'=>$version];
         session_write_close();
         header('Location: '.$next,true,303);
         exit;
     }
-    $user=null;
-    if (isset($_COOKIE['VGBPrivate'])) {
-        startSession();
-        if (($_SESSION['version']??null)===$version && ($_SESSION['until']??0)>time()) $user=$_SESSION['vgb']??null;
-        if ($method==='POST' && $path==='/api/auth/logout') {
-            $_SESSION=[];
-            session_destroy();
-            setcookie('VGBPrivate','',['expires'=>1,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
-            reply(200,['ok'=>true]);
-        }
-        session_write_close();
-    }
-    if (!$user) {
+    if (!isset($_COOKIE['VGBPrivate'])) {
         if ($read && $page) gate($target);
         deny();
     }
+    startSession();
+    $expire = ['expires'=>1,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax'];
+    if ($method==='POST' && $path==='/api/auth/logout') {
+        $_SESSION=[];
+        session_destroy();
+        setcookie('VGBPrivate','',$expire);
+        reply(200,['ok'=>true]);
+    }
+    if (($_SESSION['version']??null)!==$version || ($_SESSION['until']??0)<=time()) {
+        session_write_close();
+        if ($read && $page) gate($target);
+        deny();
+    }
+    if ($client==='') deny(503,'google_not_configured');
+    $dbPath=$dir.'/official.sqlite';
+    $user=$_SESSION['google_user']??null;
+    if (!$user) {
+        $login=$method==='POST' && $path==='/api/auth/google';
+        if (!$login && !($read && $page)) deny();
+        require_once __DIR__.'/legacy.php';
+        // Never set a voter cookie. Only an old, still unclaimed cookie can offer a transfer.
+        $token=$_COOKIE['__Host-VGBVoter']??null;
+        $legacyId=is_string($token) && preg_match('/^[a-f0-9]{64}$/D',$token) ? hash('sha256',$token) : null;
+        if (!$login) {
+            $legacy=$legacyId ? vgb_legacy_summary($dbPath,$legacyId) : null;
+            if ($legacyId && !$legacy) setcookie('__Host-VGBVoter','',$expire);
+            $challenge=$_SESSION['login']??[];
+            if (($challenge['expires']??0)<=time() || ($challenge['legacy']??null)!==($legacy?$legacyId:null)) {
+                $challenge=['nonce'=>bin2hex(random_bytes(32)), 'expires'=>time()+600, 'legacy'=>$legacy?$legacyId:null];
+                $_SESSION['login']=$challenge;
+            }
+            session_write_close();
+            require_once __DIR__.'/google-gate.php';
+            vgb_google_gate($client,$challenge['nonce'],$legacy);
+        }
+        // Only a same-origin JSON POST can complete this session's Google challenge.
+        $body=jsonBody();
+        $challenge=$_SESSION['login']??[];
+        if (($challenge['expires']??0)<=time()) deny(401,'login_expired');
+        $user=vgb_google_user($dir,$body['credential']??null,$client,$challenge['nonce']);
+        if ($challenge['legacy']!==null) {
+            if (!is_bool($body['claim']??null)) deny(400,'legacy_choice_required');
+            if ($body['claim']) {
+                if ($legacyId!==$challenge['legacy'] || !vgb_claim_legacy($dbPath,$legacyId,$user)) {
+                    deny(409,'legacy_changed');
+                }
+                setcookie('__Host-VGBVoter','',$expire);
+            }
+        }
+        if (!session_regenerate_id(true)) throw new RuntimeException('Session');
+        $_SESSION=['version'=>$version, 'until'=>time()+VGB_TTL, 'google_user'=>$user];
+        session_write_close();
+        reply(200,['ok'=>true]);
+    }
+    session_write_close();
+    if ($path==='/api/auth/google') deny(409,'reload_required');
     if (str_starts_with($path,'/api/')) {
         require_once __DIR__.'/tournament.php';
-        if (!$read && ($_SERVER['HTTP_X_VGB_EDITION']??'')!=='official-v1') deny(409,'reload_required');
+        if (!$read && ($_SERVER['HTTP_X_VGB_EDITION']??'')!=='gmail-v1') deny(409,'reload_required');
         $body=$read?[]:jsonBody();
-        $result=vgb_api($dir.'/official.sqlite',$method.' '.$path,$user,$body);
+        $result=vgb_api($dbPath,$method.' '.$path,$user,$body);
         if ($path==='/api/account/export') header('Content-Disposition: attachment; filename="mes-votes-vgb.json"');
         reply(200,$result);
     }

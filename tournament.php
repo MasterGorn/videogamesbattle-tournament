@@ -2,8 +2,8 @@
 declare(strict_types=1);
 
 /**
- * Official pool voting. The caller supplies the authenticated session ID
- * and a private SQLite path outside the web root. No public accounts or admin.
+ * Official pool voting. The caller supplies the stable ID of a verified Google account
+ * and a private SQLite path outside the web root. No client-supplied identity.
  */
 function vgb_api(string $dbPath, string $route, string $userId, array $body): array
 {
@@ -31,7 +31,7 @@ function vgb_api(string $dbPath, string $route, string $userId, array $body): ar
         $db->exec('PRAGMA foreign_keys=ON');
         return (new VgbPrivateTournament($db, $userId, $games))->request($route, $body);
     } catch (PDOException | JsonException $error) {
-        throw new RuntimeException('Recette temporairement indisponible.', 503, $error);
+        throw new RuntimeException('Tournoi temporairement indisponible.', 503, $error);
     }
 }
 
