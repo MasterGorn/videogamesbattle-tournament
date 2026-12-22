@@ -1,5 +1,5 @@
 import {languages} from './media.js?v=1';
-import {translations} from './translations.js?v=2';
+import {translations} from './translations.js?v=4';
 export {languages, media, plannedStart} from './media.js?v=1';
 
 let locale = localStorage.getItem('vgb-language');
@@ -34,18 +34,13 @@ Clôture commune à toutes les poules|All groups close together
 Match nul|Draw
 PROVISOIRE|PROVISIONAL
 Dès que tous les duels d’une poule atteignent 10 000 votes, ses quatre premiers apparaissent ici. Les jeux et leur placement restent provisoires jusqu’à la clôture de toutes les poules. Les votes continuent entre-temps.|A group's top four appear here once all its matches reach 10,000 votes. The qualifiers and their slots can change while voting continues, until all groups close together.
-Les six premiers jeux à dépasser 2 500 votes rejoignent les 250 jeux présélectionnés. Une place acquise est définitive.|The first six games to pass 2,500 votes join the 250 preselected games. A secured place is final.
 places attribuées|places secured
-nomination_selected|This game has already secured a place.
 Publicité|Advertisement
 Lancer les poules avec les 256 jeux ?|Start the groups with all 256 games?
 En poule, un duel à égalité à la clôture donne zéro point aux deux jeux. En phase finale, un 50/50 prolonge le vote.|A group draw gives zero points to both games. An exact tie in the bracket keeps voting open.
 En poule, chaque duel atteint son seuil à 10 000 votes. Tous restent ouverts jusqu’à ce que le dernier duel atteigne ce seuil. Les résultats sont alors figés ensemble, sans durée minimale. En phase finale, chaque duel exige toujours 14 jours, 10 000 votes et une majorité.|Every group match has a 10,000-vote target. All matches stay open until the last one reaches it, then close together without a minimum duration. Bracket matches still need 14 days, 10,000 votes and a majority.
 Les quatre premiers d’une poule apparaissent dans le tableau provisoire dès que ses 28 duels ont atteint le seuil. De nouveaux votes peuvent encore changer les qualifiés et leur placement jusqu’à la clôture commune.|Each group's top four appear in the provisional bracket when all 28 matches reach the target. Further votes can change who qualifies and where they are seeded until all groups close.
 Après les poules, la phase finale dure au moins 196 jours, ou 210 jours avec seconde finale, si chaque duel atteint son quota dès le quatorzième jour.|After groups, the bracket takes at least 196 days, or 210 with a reset final, if each match reaches its target by day 14.
-Place communautaire|Community slot
-Vote dès maintenant pour les 250 jeux présélectionnés et aide à choisir les six derniers.|Vote now for the 250 preselected games and help choose the final six.
-Ce duel s’ouvrira quand le jeu communautaire aura obtenu sa place.|This match opens when the community game secures its place.
 tournament_started|The tournament has already started.
 L’arène|Arena
 Les poules|Groups
@@ -70,18 +65,14 @@ Visuels et marques : leurs ayants droit respectifs.|Artwork and trademarks belon
 Le tournoi des jeux cultes|The classic games tournament
 Le tournoi des|The tournament of
 jeux cultes|classic games
-Les 250 jeux les mieux notés sont déjà sélectionnés. À toi de choisir les six derniers.|The 250 highest-rated games are already in. You choose the final six.
 De toutes les générations et de toutes les consoles, 256 jeux s’affrontent. À chaque duel, vote pour celui que tu préfères.|256 games from across generations and platforms compete. Vote for your favourite in each match.
-Choisir les six jeux|Choose the final six
 Lire les règles|Read the rules
 Voir le duel|See the match
 jeux|games
 poules|groups
 qualifiés|qualifiers
 champion|champion
-Les duels commenceront après la sélection des six jeux de la communauté.|Matches begin after the community picks its six games.
 Voir les propositions|See nominations
-Les poules seront formées après la sélection des six jeux de la communauté.|Groups will be drawn after the community picks its six games.
 Le format du tournoi|Tournament format
 Toutes les règles|Full rules
 Huit jeux par poule. Chaque jeu affronte les sept autres. Les quatre premiers se qualifient.|Eight games per group. Each faces the other seven. The top four advance.
@@ -157,7 +148,6 @@ Qualifié de poule|Group qualifier
 À déterminer|To be decided
 Les points 3/0 et 2/1 concernent les poules. En phase finale, toute majorité fait avancer le vainqueur. Une égalité exacte prolonge le duel.|The 3/0 and 2/1 points apply to groups. In the bracket, any majority advances. An exact tie keeps the match open.
 Les participants apparaîtront après qualification.|Games will appear once they qualify.
-Les 250 premiers jeux sont sélectionnés selon leur Metascore. Six places sont réservées à la communauté.|The top 250 games are selected by Metascore. Six spots go to community picks.
 Un jeu, une plateforme, une année…|A game, platform or year…
 Trier les jeux|Sort games
 Meilleur Metascore|Highest Metascore
@@ -166,20 +156,17 @@ Ordre alphabétique|Alphabetical order
 La méthode de sélection|Selection methodology
 Voir plus de légendes|Load more games
 Aucun jeu trouvé. Essaie un autre titre.|No games found. Try another title.
-Communauté|Community
 Choix de la communauté|Community pick
 La plateforme et l’année correspondent à la version retenue pour ce tournoi.|The platform and year refer to the version selected for this tournament.
 Consulter Metacritic|Visit Metacritic
 Ses duels ouverts|Open matches
 Aucun duel ouvert pour le moment.|No open matches yet.
 Les choix de la communauté|Community picks
-Les six jeux les plus soutenus rejoindront les 250 jeux présélectionnés. En cas d’égalité, la proposition la plus ancienne passe devant.|The six games with the most votes will join the 250 preselected titles. Ties go to the earlier nomination.
 Proposer un jeu|Nominate a game
 Titre|Title
 Plateforme|Platform
 Année de sortie|Release year
 Ajouter la proposition|Submit nomination
-Connecte-toi pour proposer un jeu et soutenir jusqu’à six titres.|Sign in to nominate a game and vote for up to six titles.
 Me connecter|Sign in
 La sélection communautaire est terminée.|Community voting has ended.
 Les propositions|Nominations
@@ -191,11 +178,8 @@ nominations_closed|Community voting has ended.
 invalid_nomination|Enter a valid game title, platform and release year.
 duplicate_nomination|This game is already in the catalogue or the nominations.
 nomination_missing|This nomination no longer exists.
-nomination_limit|You can vote for up to six games. Withdraw a vote to pick another game.
-nominations_need_six|Six games must pass 2,500 votes before the groups can start.
 LES RÈGLES DU JEU|RULES
 Une couronne. Des règles claires.|Tournament rules
-La sélection vient des critiques. Le verdict appartient aux votants.|Critics and players select the games. Players decide the winner.
 01 · Le format|01 · Format
 02 · Les points|02 · Points
 03 · La clôture|03 · Match closure
@@ -209,7 +193,6 @@ La sélection vient des critiques. Le verdict appartient aux votants.|Critics an
 05 · LA SÉLECTION|05 · GAME SELECTION
 06 · L’ÉQUITÉ|06 · FAIR PLAY
 256 jeux, 32 poules, 128 qualifiés|256 games, 32 groups, 128 qualifiers
-Les huit jeux de chaque poule s’affrontent deux à deux, pour un total de 28 duels. Les quatre premiers rejoignent la phase finale. Les duels entre jeux présélectionnés s’ouvrent immédiatement. Chaque jeu communautaire ouvre ses sept duels dès qu’il obtient sa place.|Each game faces the other seven in its group, for 28 matches per group. The top four advance. Preselected games can be voted on immediately. Each community pick opens its seven matches as soon as it qualifies.
 Le placement en serpentin répartit les têtes de série. Chaque poule reçoit un jeu de chacune des huit tranches de 32 places du classement initial.|Snake seeding gives each group one game from each of the eight bands of 32 in the initial ranking.
 896 duels de poule × 10 000 votes =|896 group matches × 10,000 votes =
 8 960 000 votes minimum|at least 8,960,000 votes
@@ -237,17 +220,14 @@ une seconde finale décisive est alors organisée|a reset final is played
 (11,51 millions avec seconde finale).|(11.51 million with a reset final).
 La durée totale théorique minimale est de 210 jours, ou 224 jours avec seconde finale, si chaque duel réunit assez de votes dès son quatorzième jour. Elle augmente si les votes arrivent plus lentement.|The minimum duration is 210 days, or 224 with a reset final, if each match has enough votes by day 14. Voting can take longer.
 Un jeu, une place.|How games are selected
-Les 250 jeux présélectionnés viennent du catalogue de Metacritic. Les six autres sont choisis sur la page|The 250 preselected games come from Metacritic. The other six are chosen on the
-avant le lancement du tournoi. Le Metascore est la note agrégée des critiques, pas la note des utilisateurs. Pour chaque famille de jeu, la version et la plateforme au Metascore le plus élevé sont retenues. L’année affichée correspond à cette version.|page before the tournament. The Metascore aggregates critic reviews. Each game is represented by the version and platform with the highest Metascore, and the displayed year refers to that version.
 Ports, remasters, remakes et éditions enrichies sont regroupés. Les vraies suites restent distinctes. Les compilations multi-jeux et les extensions dépendantes sont exclues pour éviter de compter plusieurs fois les mêmes jeux. Les plateformes mobiles sont incluses.|Ports, remasters, remakes and expanded editions are grouped. Sequels are separate. Compilations and expansions requiring the base game are excluded. Mobile platforms are included.
-Les scores identiques sont départagés par le nombre de critiques de la version, puis par la date de sortie de la version, le titre et la plateforme. Certaines versions reposent sur seulement quatre à six critiques ; ce nombre est indiqué sur leur fiche. Ces choix éditoriaux sont détaillés dans le fichier de méthode et le journal de dédoublonnage de l’archive. Chaque fiche possède un lien vers sa source Metacritic. Cet instantané documenté provient de 717 fiches individuelles et de 40 pages de classement ; il ne constitue pas un export officiel exhaustif de la base Metacritic.|Tied scores are ordered by review count, release date, title and platform. Some versions have only four to six reviews. The game page shows the count and links to Metacritic. The methodology and deduplication log document this snapshot of 717 game pages and 40 ranking pages.
+Les scores identiques sont départagés par le nombre de critiques de la version, puis par la date de sortie de la version, le titre et la plateforme. Certaines versions reposent sur seulement quatre à six critiques ; ce nombre est indiqué sur leur fiche. Ces choix éditoriaux sont détaillés dans le fichier de méthode et le journal de dédoublonnage de l’archive. Chaque fiche de la présélection possède un lien vers sa source Metacritic. Cet instantané documenté provient de 717 fiches individuelles et de 40 pages de classement ; il ne constitue pas un export officiel exhaustif de la base Metacritic.|Tied scores are ordered by review count, release date, title and platform. Some versions have only four to six reviews. Each preselected game shows its review count and links to Metacritic. The methodology and deduplication log document this snapshot of 717 game pages and 40 ranking pages.
 Les notes sélectionnent les participants : elles n’accordent aucun point pendant le tournoi. Le vainqueur sera celui de|Review scores select games and do not earn tournament points. The winner is chosen by
 cette communauté et de cette édition|this community for this edition
 , sans prétendre à une mesure objective du meilleur jeu universel.|.
 Une voix, un choix, par duel.|One vote per match
 En ligne, l’accès au vote se fait par lien envoyé à une adresse e-mail. Un compte ne peut voter qu’une fois pour un même duel, et son vote est définitif. Les résultats d’un duel en cours sont masqués tant que tu n’as pas voté. Tu peux passer un duel si tu ne connais pas suffisamment les jeux.|Sign in with an email link. Each account has one final vote per match. Results are hidden until you vote. You can skip matches when you don't know the games well enough.
 Vérification anti-robot, limitations de fréquence et contrôles serveur protègent le vote. Ils limitent les abus sans garantir qu’une personne ne puisse jamais utiliser plusieurs adresses e-mail. Aucun système ne peut l’affirmer ici.|Bot checks, rate limits and server checks reduce abuse. Someone may still use more than one email address.
-Les favoris restent sur ton appareil. Les préférences de suivi n’ajoutent aucun vote. Les règles et le catalogue sont figés une fois l’édition lancée.|Favourites are saved on this device and do not count as votes. The rules and catalogue are frozen when the tournament begins.
 MON PARCOURS|MY PROFILE
 Chaque voix laisse une trace.|Your votes and favourites
 Tes votes, tes favoris et les jeux que tu défends.|See the games you follow and the matches you voted in.
@@ -342,20 +322,59 @@ Avant la mise en ligne, l’exploitant doit renseigner son contact et ses mentio
 Supprimer ton compte ?|Delete your account?
 Ton adresse e-mail et tes sessions seront supprimées. Tes votes seront conservés sous un identifiant pseudonyme pour maintenir les résultats du tournoi.|Your email address and sessions will be removed. Votes are kept under a pseudonymous identifier to preserve tournament results.
 Compte supprimé et votes pseudonymisés.|Account deleted and votes pseudonymised.
+250 jeux sont présélectionnés selon leur Metascore. La communauté en choisit trois. Les trois dernières places sont réservées aux GOTY 2027, 2028 et 2029.|250 games are preselected by Metascore. Players pick three more. The final three spots are reserved for the 2027, 2028 and 2029 Game of the Year winners.
+Les trois premiers jeux à atteindre 2 501 votes rejoignent les 250 jeux présélectionnés. Leur place est définitive.|The first three games to reach 2,501 votes join the 250 preselected games. Their spots are guaranteed.
+Tu peux soutenir jusqu’à trois jeux et retirer ton soutien tant que le jeu n’est pas qualifié et que le vote reste ouvert.|Back up to three games. You can withdraw your support while voting is open and the game has yet to qualify.
+Choisir les trois jeux|Pick three games
+Voir la sélection|View the selection
+Connecte-toi pour proposer un jeu et soutenir jusqu’à trois titres.|Sign in to nominate a game and back up to three titles.
+nomination_limit|You’ve used all three votes. Withdraw a vote from a game that hasn’t qualified to pick another.
+nomination_selected|This game has already secured a place.
+Places réservées aux jeux de l’année|Spots reserved for Game of the Year winners
+Lauréat à venir|Winner to be announced
+Voir l’annonce du prix|View the award announcement
+Place réservée|Reserved spot
+Place communautaire|Community slot
+Communauté|Community
+Ce duel s’ouvrira dès que le jeu aura obtenu sa place.|This match opens as soon as the game takes its spot.
+Notes Metacritic du 11 novembre 2026|Metacritic scores as of 11 November 2026
+Le verdict appartient aux votants.|The voters decide the winner.
+Les huit jeux de chaque poule s’affrontent en 28 duels. Les quatre premiers rejoignent la phase finale. Les duels des 250 jeux présélectionnés sont ouverts dès le départ. Chaque jeu élu ou lauréat du GOTY ouvre ses sept duels dès son intégration.|The eight games in each group play 28 matches. The top four advance. Matches between the 250 preselected games open immediately. Each community pick and GOTY winner unlocks seven matches when it joins.
+La phase finale ne peut commencer qu’après l’intégration du GOTY 2029 et la clôture des 896 duels de poule.|The bracket can only start once the 2029 GOTY winner has joined and all 896 group matches have closed.
+Le Metascore est la note agrégée des critiques, pas la note des utilisateurs. Pour chaque famille de jeu, la version et la plateforme au Metascore le plus élevé sont retenues. L’année affichée correspond à cette version.|The Metascore aggregates critic reviews. Each game is represented by the version and platform with the highest Metascore, and the displayed year refers to that version.
+Les favoris restent sur ton appareil. Les préférences de suivi n’ajoutent aucun vote. La présélection et les règles sont figées au lancement de l’édition.|Favourites stay on your device and do not count as votes. The rules and the initial selection are fixed when the tournament begins.
+Accès privé · Votes de test|Private access · Test votes
+Quitter|Exit
+Cette session te permet de tester le tournoi sans adresse e-mail. Les votes de test sont séparés du tournoi public. Tes favoris restent dans ton navigateur.|This session lets you test the tournament without an email address. Test votes are kept separate from the public tournament. Your favourites stay in your browser.
+access_required|Your private session has expired.
+preview_conflict|Another change was just saved. Refresh the page and try again.
+preview_unavailable|Test data is temporarily unavailable. Please try again later.
+invalid_goty|Check the game, platform, release year and HTTPS announcement link.
+goty_future|This award year is still in the future.
+goty_closed|The tournament line-up is complete.
+goty_assigned|The winner for this year has already been confirmed.
+duplicate_goty|This game already has a place in the tournament.
 `;
 for (const entry of entries.trim().split('\n')) {
   const [source, target] = entry.split('|');
   english.set(source, target);
 }
 for (const [code, message] of Object.entries({
+  access_required: 'Ta session privée a expiré.',
+  preview_conflict: 'Une autre modification vient d’être enregistrée. Actualise la page puis réessaie.',
+  preview_unavailable: 'Les données de test sont momentanément indisponibles. Réessaie dans quelques instants.',
+  invalid_goty: 'Vérifie le titre, la plateforme, l’année de sortie et le lien HTTPS de l’annonce.',
+  goty_future: 'L’année de ce prix n’a pas encore commencé.',
+  goty_closed: 'La sélection des jeux est terminée.',
+  goty_assigned: 'Le prix de cette année a déjà été attribué.',
+  duplicate_goty: 'Ce jeu a déjà une place dans le tournoi.',
   tournament_started: 'Le tournoi est déjà lancé.',
   nomination_selected: 'Ce jeu a déjà obtenu sa place.',
   nominations_closed: 'La sélection communautaire est terminée.',
   invalid_nomination: 'Renseigne un titre, une plateforme et une année valides.',
   duplicate_nomination: 'Ce jeu figure déjà dans le catalogue ou parmi les propositions.',
   nomination_missing: 'Cette proposition est introuvable.',
-  nomination_limit: 'Tu peux soutenir jusqu’à six jeux. Retire un soutien pour choisir un autre titre.',
-  nominations_need_six: 'Six jeux doivent dépasser 2 500 votes avant le lancement des poules.'
+  nomination_limit: 'Tu as utilisé tes trois soutiens. Retire ton soutien à un jeu encore en lice pour en choisir un autre.'
 })) french.set(code, message);
 
 const patterns = [

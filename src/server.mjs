@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {authorize,validAccessKey} from './access.mjs';
 import { readFile, stat, mkdir } from 'node:fs/promises';
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
@@ -10,9 +11,11 @@ import { signInEmail } from './sign-in-email.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const production=process.env.NODE_ENV==='production';
+const accessKey=process.env.VGB_ACCESS_KEY;
 const origin=(process.env.PUBLIC_ORIGIN||'http://localhost:3000').replace(/\/$/,'');
 const secret=process.env.APP_SECRET||'local-development-only-not-for-public-use';
 if(production){for(const k of ['PUBLIC_ORIGIN','APP_SECRET','ADMIN_KEY','RESEND_API_KEY','MAIL_FROM','TURNSTILE_SITE_KEY','TURNSTILE_SECRET_KEY'])if(!process.env[k])throw new Error(`Configuration de production manquante : ${k}`);if(secret.length<32||process.env.ADMIN_KEY.length<32)throw new Error('Les secrets doivent contenir au moins 32 caractères.');if(!origin.startsWith('https://'))throw new Error('HTTPS est obligatoire en production.');}
+if((production||accessKey)&&!validAccessKey(accessKey))throw new Error('Configuration de production manquante : VGB_ACCESS_KEY');
 // Only confirmed sponsors belong in this configuration. Press links are curated separately.
 const localImage=value=>typeof value==='string'&&/^\/assets\/[\w/-]+\.(png|jpg|jpeg|webp|svg)$/.test(value);
 const validPlacement=entry=>typeof entry?.name==='string'&&entry.name.trim()&&
@@ -57,6 +60,11 @@ const server=http.createServer(async(req,res)=>{
   if(production)res.setHeader('Strict-Transport-Security','max-age=31536000');
   try{
     const url=new URL(req.url,'http://localhost');
+    if(accessKey){
+      const policy=res.getHeader('Content-Security-Policy');
+      if(!await authorize(req,res,url,{key:accessKey,origin,ip:ip(req),secure:production}))return;
+      res.setHeader('Content-Security-Policy',policy);
+    }
     if(req.method==='POST'){
       if(production&&req.headers.origin!==origin)throw Object.assign(new Error('Origine de la requête refusée.'),{status:403});
       if(req.headers['sec-fetch-site']==='cross-site')throw Object.assign(new Error('Requête externe refusée.'),{status:403});
@@ -99,8 +107,12 @@ const server=http.createServer(async(req,res)=>{
     if(req.method==='POST'&&url.pathname==='/api/account/delete'){const user=requireUser(req);await body(req);db.prepare('UPDATE users SET email=? WHERE id=?').run('deleted-'+randomUUID()+'@anonymous.invalid',user.id);db.prepare('DELETE FROM sessions WHERE user_id=?').run(user.id);tournament.audit('account-anonymized',{id:user.id});return json(res,200,{ok:true},{'Set-Cookie':cookie('vgb_session','',0)});}
     if(url.pathname.startsWith('/api/admin/')){
       limit('admin:'+hmac(ip(req)),30,60000);requireAdmin(req);
-      if(req.method==='GET'&&url.pathname==='/api/admin/state')return json(res,200,{...tournament.state(),matches:tournament.matches(),audit:db.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 30').all()});
+      if(req.method==='GET'&&url.pathname==='/api/admin/state')return json(res,200,{...tournament.state(),goty:tournament.nominationState().goty,matches:tournament.matches(),audit:db.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 30').all()});
       if(req.method==='GET'&&url.pathname==='/api/admin/results')return json(res,200,{exportedAt:new Date().toISOString(),games:tournament.games,matches:tournament.matches(),groups:tournament.standings()},{'Content-Disposition':'attachment; filename="vgb-resultats.json"'});
+      if(req.method==='POST'&&url.pathname==='/api/admin/goty'){
+        const game=tournament.assignGoty(await body(req));
+        return json(res,201,{game,goty:tournament.nominationState().goty});
+      }
       if(req.method==='POST'&&url.pathname==='/api/admin/start'){await body(req);tournament.start();return json(res,200,{ok:true});}
       if(req.method==='POST'&&url.pathname==='/api/admin/tick'){await body(req);return json(res,200,{closed:tournament.tick()});}
     }
@@ -113,7 +125,7 @@ const server=http.createServer(async(req,res)=>{
     if(!target.startsWith(publicDir+path.sep)||!existsSync(target)||(await stat(target)).isDirectory())return json(res,404,{error:'Page introuvable.'});
     let bytes=await readFile(target);
     if(isPage){const m=pathname.startsWith('/duel/')?tournament.match(pathname.split('/')[2]):null;let title='Video Games Battle — 256 légendes. Une seule couronne.';if(m?.gameA&&m?.gameB)title=tournament.games.find(g=>g.id===m.gameA).title+' vs '+tournament.games.find(g=>g.id===m.gameB).title+' · Video Games Battle';bytes=Buffer.from(bytes.toString().replaceAll('__PAGE_TITLE__',htmlEscape(title)).replaceAll('__OG_URL__',htmlEscape(origin+pathname)).replaceAll('__OG_IMAGE__',htmlEscape(origin+'/assets/social.png')));}
-    res.writeHead(200,{'Content-Type':types[path.extname(target)]||'application/octet-stream','Cache-Control':isPage?'no-store':'public, max-age=3600'});res.end(req.method==='HEAD'?undefined:bytes);
+    res.writeHead(200,{'Content-Type':types[path.extname(target)]||'application/octet-stream','Cache-Control':accessKey?'private, no-store':isPage?'no-store':'public, max-age=3600'});res.end(req.method==='HEAD'?undefined:bytes);
   }catch(e){if(!res.headersSent)json(res,e.status||500,{code:e.code,error:e.status?e.message:'Une erreur est survenue. Réessaie dans quelques instants.'});if(!e.status)console.error(e.message);}
 });
 server.requestTimeout=15000;server.headersTimeout=16000;

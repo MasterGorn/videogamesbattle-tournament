@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "node scripts/validate-data.mjs && mkdir -p private-output",
+  "outputDirectory": "private-output",
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "{public/**,data/games.json}",
+      "maxDuration": 45
+    }
+  },
+  "rewrites": [{ "source": "/(.*)", "destination": "/api/index?vgb_path=$1" }]
+}

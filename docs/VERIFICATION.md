@@ -1,22 +1,22 @@
-# Vérification de la livraison
+# Vérifications du 22 décembre 2026
 
-Date : 11 novembre 2026.
+Depuis la racine du dépôt sous Node.js 24, exécuter `npm ci`, `npm run check` et `npm test`.
 
-## Exécuté
+Le catalogue source comprend 256 fiches avec jaquette. Le serveur du tournoi retient les 250 premières pour commencer. Les six autres fiches du fichier source ne sont pas des qualifiés automatiques.
 
-- `npm run check` : 256 participants, 256 familles uniques, IDs et seeds uniques, années conformes aux dates, sources Metacritic, 256 jaquettes présentes.
-- `npm test` : 11 tests automatisés passent.
-- Contrôles de syntaxe JavaScript du serveur et du navigateur.
-- Simulations de bout en bout des poules et du double tableau, avec et sans reset. Chaque éliminé cumule exactement deux défaites en phase finale.
-- Scénarios 55/45, 55,01/44,99, 50/50 ; minimum de durée ET minimum de votes ; durée propre à chaque duel.
-- API sur base temporaire : lien local, nonce de connexion, jeton à usage unique, vote, double vote refusé, choix invalide refusé, origine externe refusée, export et déconnexion.
-- Le serveur refuse un démarrage production sans configuration.
-- Navigateur : accueil, écran de duel, ouverture du dialogue de connexion, recherche « Metroid », fiche et source, ajout d’un favori, recherche dans les poules, tableaux et finale conditionnelle.
-- Les erreurs de console observées venaient d’une extension du navigateur de test, pas du code du site.
+## Contrôles automatisés
 
-## Limites du contrôle
+- Les trois premiers candidats qui atteignent chacun 2 501 soutiens sont retenus. Le quatrième soutien d’un compte est refusé. Retirer un soutien reste possible avant qualification et avant la clôture des places communautaires.
+- Les trois années réservées gardent leurs poules quelle que soit la chronologie des annonces. Les tests simulent les années futures. Aucun lauréat fictif n’est chargé par le serveur.
+- Les 854 duels ouverts deviennent 875 lorsque seuls les trois élus ont rejoint la sélection, puis 896 une fois les trois GOTY ajoutés. Le passage à 128 qualifiés attend les 896 quotas. Les tests couvrent les critères de départage, le double tableau, la seconde finale éventuelle et la reprise de la base.
+- Les tests HTTP vérifient la connexion par lien local, les votes, l’export, la confidentialité des scores, les nominations et les droits d’administration.
+- Les tests de l’accès privé vérifient les refus sans clé et sans mot de passe, les origines externes, les cookies modifiés, les accès directs aux fichiers, la déconnexion et les votes de deux sessions.
+- Les tests Blob simulent le stockage distant, les écritures concurrentes, les erreurs, les restaurations incomplètes et le nettoyage des fichiers de travail.
 
-- Le contrôle visuel dans le navigateur a été effectué sur écran de bureau. Les règles CSS mobile sont incluses, mais aucun appareil iOS/Android réel n’a été testé.
-- L’envoi d’un véritable e-mail Resend et la validation Turnstile en production n’ont pas été exercés faute de configuration du domaine et d’identifiants de service.
-- Aucun test de charge à grande échelle, audit de sécurité externe ou audit de conformité juridique n’a été effectué.
-- L’archive ne contient pas la base de développement ni ses utilisateurs ; elle démarre sur une base vierge.
+## Recette locale
+
+Exécuter `npm run preview` puis ouvrir l’adresse locale et saisir le mot de passe temporaire du terminal. Vérifier l’accès à une page interne, les trois soutiens, le vote en duel et le bouton Quitter. Dans une fenêtre sans cookie, vérifier le refus de `/api/state`, `/app.js` et `/covers/astro-bot.webp`.
+
+Un test dans Chromium a parcouru ces étapes sur le serveur privé local avec des fenêtres de 390 et 1 390 pixels de large. Il ne couvre ni des téléphones physiques ni le comportement du domaine de production.
+
+La suite locale ne valide pas les comptes de service, les DNS, le stockage Vercel distant, les messages Resend, Turnstile ou la charge d’une édition publique. Ces contrôles se font sur l’environnement concerné.

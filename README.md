@@ -1,161 +1,91 @@
-# VIDEO GAMES BATTLE
+# Video Games Battle
 
 **256 légendes. Une seule couronne.**
 
-Site complet en français : frontend responsive, API Node.js, base SQLite persistante, connexion par e-mail, poules, votes et double élimination. L’archive ne contient aucun compte, aucun secret et aucun vote prérempli.
+Le tournoi réunit **250 jeux présélectionnés, 3 jeux élus par la communauté et les 3 GOTY de 2027, 2028 et 2029**. Les premiers duels s’ouvrent pendant les propositions. L’édition reste privée sur les deux configurations de production prévues dans ce dépôt.
 
-## Lancer en local
+## Essayer le tournoi
 
-Prérequis : **Node.js 24 LTS recommandé**, ou Node.js ≥ 22.13.0.
-
-```bash
-cd video-games-battle
-npm start
-```
-
-Ouvrir **http://localhost:3000**. Aucun `npm install` et aucune compilation ne sont nécessaires : le serveur utilise uniquement les modules intégrés à Node.js. Les polices et les 256 jaquettes sont locales.
-
-Sans `.env`, le site démarre en développement. La phase de propositions s’ouvre au démarrage. Une bande explicite distingue ces votes des votes publics. Pour tester, ouvre « Propositions », saisis une adresse au format e-mail, puis utilise le bouton de connexion locale affiché. Aucun message n’est envoyé tant que Resend n’est pas configuré.
-
-On peut également utiliser `demarrer-windows.bat` ou `demarrer-mac.command`, après installation de Node.js.
-
-**Ce site nécessite son serveur.** Double-cliquer sur `public/index.html` ou déposer uniquement `public/` sur un hébergement statique ne fait pas fonctionner les votes.
-
-## Avant les poules
-
-La sélection part des **250 premiers jeux** du catalogue. Les comptes connectés peuvent proposer un jeu absent du classement et soutenir jusqu’à six propositions. Les six premiers jeux à dépasser **2 500 votes** obtiennent une place définitive. Un soutien peut être retiré tant que le jeu ne s’est pas qualifié et que la sélection reste ouverte.
-
-Les 854 duels entre jeux présélectionnés sont ouverts dès le lancement du site en parallèle des propositions. Chaque jeu communautaire ouvre ses sept duels automatiquement. Le sélecteur propose huit langues et mémorise le choix du navigateur. L’accueil permet de voter et donne accès aux 250 jeux. Pour afficher une annonce directe sur l’arène, les liens de duel et les propositions, configure `ADS_JSON` comme dans `.env.example`. Le champ facultatif `banner` accepte un visuel horizontal local. L’emplacement s’affiche uniquement avec une campagne configurée. La rubrique presse affiche des liens adaptés à la langue. Pour afficher un sponsor confirmé, renseigne `SPONSORS_JSON` dans `.env`, par exemple `{"fr":[{"name":"Nom du sponsor","url":"https://example.com","logo":"/assets/media/nom-du-sponsor.png"}]}`.
-
-## Ce qui est inclus
-
-- 250 fiches de présélection et six fiches communautaires. Les fiches de présélection contiennent titre, plateforme, année de la version retenue, Metascore, nombre de critiques, source officielle, seed, jaquette.
-- 32 poules de 8, répartition en serpentin, 896 matchs au total.
-- Classement automatique, départages publiés, qualification des quatre premiers de chaque poule.
-- Tableau des vainqueurs, repêchage et grande finale avec seconde finale conditionnelle.
-- Un vote définitif par compte et par duel, contrôlé en base par une contrainte unique.
-- Résultats d’un duel en cours cachés avant le vote, y compris dans la réponse API publique.
-- File de duels privilégiant les moins votés, ordre varié à participation égale ; possibilité de passer.
-- Favoris locaux, parcours personnel, badges de participation.
-- Liens de duels partageables, partage natif sur appareils compatibles, copie de lien et carte supporter PNG.
-- Pages de règles, méthode de sélection, confidentialité et sources.
-- Administration `/admin`, export JSON des résultats et journal des clôtures.
-- Export des données personnelles et suppression de l’e-mail/sessions avec maintien des votes pseudonymisés.
-- Image sociale Open Graph, favicon, icône d’écran d’accueil et manifeste. Pas de cache hors ligne des votes.
-
-## Règles implémentées
-
-| Situation | Résultat |
-| --- | --- |
-| Vainqueur au-dessus de 55 % | 3 points / 0 point |
-| Vainqueur au-dessus de 50 % et jusqu’à 55 % inclus | 2 points / 1 point |
-| Exactement 50 / 50 en poule à la clôture | Match nul, 0 point chacun |
-| Exactement 50 / 50 en phase finale | Prolongation jusqu’au vote départageant |
-| 10 000 votes en poule | Cercle orange, vote encore ouvert |
-| Tous les duels de poule à 10 000 voix | Clôture simultanée des 896 duels |
-| En phase finale : 14 jours, 10 000 votes et une majorité | Clôture automatique |
-
-Les points ne concernent que les poules. En phase finale, toute majorité qualifie le vainqueur une fois les deux seuils atteints. Un jeu est éliminé à sa deuxième défaite. Si le finaliste repêché remporte la grande finale, une nouvelle finale commence avec ses propres 14 jours et 10 000 votes.
-
-La poule 01 réunit les seeds **1, 64, 65, 128, 129, 192, 193 et 256**. Chaque poule reçoit un jeu de chacune des huit tranches de 32 places du classement initial.
-
-En fin de poule, le classement se fait aux points, puis au nombre total de voix reçues par chaque jeu sur ses sept duels. Si les deux totaux sont identiques, le meilleur rang initial l’emporte. Ce classement est provisoire tant que le dernier duel de la phase de poules n’a pas atteint le seuil. Dès que les 28 duels d’une poule atteignent le seuil, ses quatre premiers sont affichés dans le tableau provisoire.
-
-Les matchs d’un même niveau peuvent s’ouvrir dès que leurs deux participants sont connus. La phase finale commence une fois **toutes les poules** terminées. Le serveur vérifie les clôtures toutes les 5 secondes et avant/après chaque vote ; aucun administrateur ne peut contourner les seuils dans l’interface.
-
-### Volume et calendrier
-
-- Poules : 896 × 10 000 = **8 960 000 votes minimum**.
-- Phase finale : 254 matchs, ou 255 avec seconde finale.
-- Édition entière : **11 500 000 votes minimum**, ou **11 510 000** avec seconde finale.
-- Durée théorique minimale : **196 jours après les poules**, ou **210 jours** avec seconde finale, si tous les duels atteignent immédiatement le quota à l’expiration des 14 jours. Aucun délai maximal.
-
-Le volume est celui des bulletins sur l’ensemble des matchs : une même personne peut voter sur plusieurs duels. Les compteurs ne sont jamais gonflés pour rendre le site plus actif.
-
-## Catalogue Metacritic
-
-Instantané documenté du **11 novembre 2026** : 717 fiches individuelles, 40 pages de classement, 2 054 versions examinées. **Ce n’est pas un export officiel exhaustif de toute la base Metacritic.** Les notes et plateformes retenues correspondent aux fiches consultées ; les regroupements sont des décisions éditoriales explicites.
-
-Voir [`docs/README-DONNEES.md`](docs/README-DONNEES.md), `data/catalogue-metadata.json`, `data/deduplication.json` et `data/sources.json`.
-
-- Meilleur Metascore par famille, et non note des utilisateurs.
-- Ports, remasters, remakes et éditions enrichies regroupés ; vraies suites séparées.
-- Compilations de rééditions et extensions dépendantes exclues.
-- Mobile inclus ; pas de seuil supplémentaire de critiques. Certaines versions reposent sur 4 à 6 critiques, indiquées sur leur fiche.
-- L’année correspond à la plateforme/version retenue, souvent à sa date de sortie nord-américaine sur Metacritic.
-- À score égal : nombre de critiques, date de sortie de la version, titre et plateforme.
-- FFVII / Remake / Rebirth sont regroupés selon une interprétation stricte de « pas de remake ». Cette décision est indiquée dans la fiche concernée et dans le journal.
-
-Le catalogue doit être relu et les choix éditoriaux arbitrés **avant** l’ouverture de l’édition. Le serveur mémorise l’empreinte des IDs, seeds et notes ; un catalogue différent refuse de se charger dans la même base. Pour une nouvelle édition, utiliser un nouveau `DATA_DIR` en conservant la base précédente.
-
-## Mise en ligne
-
-Voir le guide pas à pas [`docs/DEPLOIEMENT.md`](docs/DEPLOIEMENT.md).
-
-Copier `.env.example` en `.env`, définir `NODE_ENV=production`, puis renseigner :
-
-- `PUBLIC_ORIGIN` : origine HTTPS exacte du site, sans chemin ;
-- `APP_SECRET` et `ADMIN_KEY` : deux secrets distincts d’au moins 32 caractères ;
-- `RESEND_API_KEY`, `MAIL_FROM` : service de liens de connexion, domaine expéditeur vérifié ;
-- `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` : vérification anti-robot, domaine autorisé ;
-- `CONTACT_EMAIL` : contact de l’exploitant ;
-- `DATA_DIR` : disque persistant dédié à la production.
-
-Le serveur **refuse de démarrer en production** si une configuration de sécurité indispensable manque. Il n’envoie aucun e-mail marketing. Resend et Turnstile doivent être activés et testés sur le domaine de déploiement ; ils n’ont pas été exercés avec de vrais identifiants dans l’archive.
-
-En production, la nouvelle édition est en attente. La lancer depuis `/admin` ou :
+Depuis la racine du dépôt, avec Node.js 24 recommandé (minimum déclaré dans [package.json](package.json) de 22.13.0) et npm, installer les dépendances et lancer les contrôles.
 
 ```bash
-npm run tournament:start
-```
-
-Ne pas réutiliser le dossier `runtime/` des essais locaux pour la production : choisir par exemple `DATA_DIR=runtime-production`.
-
-## Administration et sauvegardes
-
-`/admin` utilise la clé `ADMIN_KEY` saisie dans l’interface. Elle reste en mémoire de la page, pas dans le stockage local. Elle est transmise au même serveur par l’en-tête d’autorisation. En ligne, HTTPS est obligatoire.
-
-```bash
-npm run tournament:status
-npm run backup
-```
-
-La sauvegarde utilise l’API SQLite dédiée, afin d’inclure les écritures du journal WAL. Elle est enregistrée dans `DATA_DIR/backups/`. La copier hors du serveur et vérifier régulièrement sa restauration. Pour restaurer : arrêter le serveur, conserver une copie de la base actuelle, puis replacer la sauvegarde comme `tournament.sqlite`, sans ses anciens fichiers `-wal` et `-shm`.
-
-Les opérations de lancement, de clôture et de création du tableau sont journalisées. Il n’y a volontairement pas de bouton « ajouter des votes » ou « désigner le gagnant ».
-
-## Architecture et exploitation
-
-- `src/tournament.mjs` : règles, poules, graphe de double élimination et transitions transactionnelles.
-- `src/server.mjs` : HTTP, session, liens e-mail, protection des votes, fichiers statiques.
-- `public/app.js` / `style.css` : interface sans framework, responsive.
-- `data/` : catalogue et provenance, jamais exposés en tant que dossier public.
-- `public/covers/` : jaquettes ; `public/assets/` : polices et identité visuelle.
-- `tests/` : tests du domaine et de l’API.
-
-Le code est autonome et sans dépendance npm. SQLite convient à une première installation sur **un serveur avec disque persistant**. Les API sont fonctionnelles, mais cette livraison ne constitue pas un test de charge à plusieurs millions de votes. Avant une campagne virale, mesurer la charge réelle, dimensionner le serveur, placer les actifs statiques derrière un cache/CDN et envisager une base partagée si plusieurs instances sont nécessaires. Ne pas lancer plusieurs conteneurs avec des bases indépendantes.
-
-L’e-mail vérifié, Turnstile, le contrôle d’origine, les jetons à usage unique, les limites de fréquence et les contraintes en base réduisent la fraude. Ils ne garantissent pas qu’une personne ne pourra jamais utiliser plusieurs adresses. L’empreinte d’e-mail du compte est conservée après suppression pour empêcher de revoter en se réinscrivant avec la même adresse ; l’e-mail en clair et les sessions sont supprimés.
-
-Les textes de confidentialité décrivent ce que le logiciel fait. L’exploitant doit compléter ses mentions légales, son contact, sa politique de conservation, et gérer les sauvegardes et les droits des personnes. Après l’édition et la période de conservation annoncée, il lui appartient d’agréger les bulletins et d’effacer les données devenues inutiles.
-
-## Vérifications
-
-```bash
+npm ci
 npm run check
 npm test
 ```
 
-11 tests automatisés : seuils, bornes 55 %, égalité exacte, votes uniques, visibilité, identité, clôtures, nouvelle durée par match, graphe, tournoi complet, reset et garde de configuration production. Voir `docs/VERIFICATION.md`.
+Choisir ensuite une des deux commandes.
 
-## Droits et sources techniques
+| Commande | Adresse par défaut | Utilisation |
+| --- | --- | --- |
+| `npm run preview` | [127.0.0.1:3100](http://127.0.0.1:3100) | Tester le parcours sous mot de passe. Le terminal affiche un nouveau mot de passe temporaire à chaque démarrage. |
+| `npm start -- --host 127.0.0.1` | [localhost:3000](http://localhost:3000) | Tester le serveur complet. En développement sans configuration Resend, saisir une adresse fictive puis utiliser le bouton de connexion locale. |
 
-Le code applicatif original est fourni pour ce projet. Les jaquettes et marques restent celles de leurs ayants droit ; leur copie ne transfère aucune licence. Leur provenance figure dans `data/assets.json`. Projet indépendant, sans affiliation à Metacritic.
+Les deux commandes utilisent des bases locales distinctes par défaut. L’aperçu conserve ses essais dans `runtime/private-preview/`. Le serveur complet utilise `DATA_DIR`, qui vaut `runtime/` par défaut. Garder les essais locaux sur la boucle locale. Ouvrir directement `public/index.html` ne démarre ni l’API ni les votes.
 
-Polices Inter et Barlow Condensed : licences SIL Open Font License jointes dans `docs/licenses/`. Les dessins d’interface et les icônes SVG du projet sont produits pour cette livraison.
+## Quel mode utiliser en ligne ?
 
-Documentation consultée le 11/11/2026 :
+| | Recette privée Vercel | Serveur Node.js persistant |
+| --- | --- | --- |
+| Point d’entrée | [api/index.js](api/index.js) | [src/server.mjs](src/server.mjs) |
+| Accès | Mot de passe partagé et identité temporaire par session | Mot de passe en production, puis compte par e-mail pour voter |
+| Données | Instantané SQLite dans un stockage Vercel Blob privé, limité à 16 Mio par le code | Fichier SQLite sur le disque persistant du serveur |
+| Usage | Essais de propositions, soutiens et duels entre testeurs | Édition avec comptes, administration, sauvegardes et suivi des seuils |
+| Attribution des GOTY | Indisponible | Formulaire dans `/admin` ou commande `npm run tournament:goty` |
 
-- Node.js, SQLite : https://nodejs.org/api/sqlite.html
-- Cloudflare, validation Turnstile côté serveur : https://developers.cloudflare.com/turnstile/get-started/server-side-validation/
-- Resend, envoi de lien de connexion : https://resend.com/docs/api-reference/emails/send-email
+La recette crée une nouvelle identité à chaque connexion. Elle ne permet pas de dédupliquer les personnes. Ses votes restent séparés de l’édition avec comptes. **Le passage à un tournoi public nécessite une modification explicite du contrôle d’accès** et une validation de l’infrastructure. Retirer simplement `VGB_ACCESS_KEY` bloque l’accès en production.
+
+Voir le [guide de déploiement](docs/DEPLOIEMENT.md) pour le mot de passe, les variables à configurer, les vérifications du domaine et les limites de chaque mode.
+
+## Comment les 256 places sont-elles attribuées ?
+
+| Rangs | Attribution | Ouverture des duels |
+| --- | --- | --- |
+| 1 à 250 | 250 premières fiches du catalogue de référence | 854 duels à l’initialisation |
+| 251 à 253 | Les trois premiers titres qui atteignent chacun **2 501 soutiens** | 7 duels par qualification |
+| 254 | GOTY 2027 | 7 duels à l’attribution |
+| 255 | GOTY 2028 | 7 duels à l’attribution |
+| 256 | GOTY 2029 | 7 duels à l’attribution |
+
+Chaque compte peut proposer des titres absents de la sélection et **soutenir trois propositions au maximum**. Il peut retirer un soutien tant que le jeu n’est pas élu et que les propositions restent ouvertes. À la troisième qualification, les propositions et les soutiens ferment.
+
+L’administrateur enregistre chaque GOTY après vérification de l’annonce officielle. Le serveur vérifie notamment l’année et le format du lien HTTPS. Il ne consulte pas le lien pour authentifier le palmarès. La place reste libre en attendant l’attribution. Aucun lauréat futur n’est prérempli.
+
+- Si le lauréat figurait parmi les propositions encore non qualifiées, son attribution libère les soutiens et laisse les trois places communautaires disponibles pour des jeux distincts.
+- Si le jeu fait déjà partie des 250 présélectionnés, des élus ou des GOTY attribués, le moteur refuse le doublon. Le choix d’un éventuel remplaçant reste une décision éditoriale.
+- Chaque nouvelle attribution conserve les rangs, les duels et les votes déjà ouverts. Il y a 854 + 6 × 7 = **896 duels de poule** lorsque la sélection est complète.
+
+**Conséquence sur le calendrier** — la phase finale doit attendre le GOTY 2029, les cinq autres attributions et le seuil de voix de chacun des 896 duels. Il n’y a pas de date de clôture garantie. Les règles et les cas de reprise sont vérifiables dans [le moteur](src/tournament.mjs) et [ses tests GOTY](tests/goty.test.mjs).
+
+## Poules et phase finale
+
+Le tirage en serpentin répartit les jeux dans **32 poules de 8**. Chaque poule reçoit un jeu de chacune des huit tranches de 32 rangs. La poule 01 réunit les rangs 1, 64, 65, 128, 129, 192, 193 et 256. Chaque jeu dispute sept duels. Un compte peut voter une seule fois par duel. Les voix de chaque camp restent masquées dans la fiche du duel ouvert jusqu’au vote de ce compte.
+
+| Situation | Résultat |
+| --- | --- |
+| Plus de 55 % des voix en poule | 3 points au vainqueur, 0 au perdant |
+| Plus de 50 % et jusqu’à 55 % inclus | 2 points au vainqueur, 1 au perdant |
+| Égalité à la clôture des poules | 0 point chacun |
+| Un duel de poule atteint 10 000 voix | Son cercle devient orange et le vote reste ouvert |
+| Les 896 duels de poule ont chacun au moins 10 000 voix | Clôture simultanée des poules |
+| Phase finale | Clôture après au moins 14 jours, 10 000 votes et une majorité stricte. Une égalité prolonge le duel. |
+
+Le classement se fait aux points, puis au nombre total de voix reçues par le jeu, puis au meilleur rang initial. Dès que les 28 duels d’une poule atteignent le seuil, ses quatre premiers apparaissent dans le tableau provisoire. Le classement peut évoluer jusqu’à la clôture collective.
+
+Les **128 qualifiés** jouent en double élimination. Une deuxième défaite élimine le jeu. Si le finaliste repêché gagne la grande finale, une seconde finale démarre avec son propre délai de 14 jours et son propre seuil de 10 000 votes. Le serveur Node.js continu vérifie les clôtures toutes les cinq secondes et à chaque vote.
+
+Le minimum de bulletins de duel est de 896 × 10 000 = **8 960 000** en poules et de 254 × 10 000 = **2 540 000** en phase finale. Cela donne **11 500 000** bulletins au total, ou **11 510 000** avec la seconde finale. Ces chiffres excluent les soutiens aux propositions. Ils comptent les votes sur l’ensemble des duels, une même personne pouvant participer à plusieurs duels. Ils ne constituent pas une mesure de capacité du serveur.
+
+## Catalogue et interface
+
+Le [catalogue de référence](data/games.json) conserve 256 fiches pour la traçabilité et la validation. Le moteur de cette édition charge uniquement les **250 premières** comme présélection. Les six dernières fiches historiques n’occupent aucune des places réservées.
+
+L’[instantané éditorial du 11 novembre 2026](docs/README-DONNEES.md) documente la sélection à partir des notes de presse Metacritic, les regroupements des rééditions, les exclusions et les départages. L’année et la plateforme correspondent à la version retenue. La couverture des sources est limitée aux fiches consultées. Consulter [la méthode](data/catalogue-metadata.json), [les regroupements](data/deduplication.json) et [les sources](data/sources.json).
+
+L’interface propose huit langues, le catalogue, les favoris locaux, le suivi des duels et le tableau. Sur le serveur complet, les annonces et les sponsors se configurent par langue dans `ADS_JSON` et `SPONSORS_JSON`. La recette privée transmet des listes vides pour ces emplacements.
+
+## Références du projet
+
+- [Accès protégé](src/access.mjs), [parcours de recette](src/preview.mjs) et [stockage privé](src/preview-store.mjs).
+- [Administration en ligne de commande](scripts/admin.mjs), [validation du catalogue](scripts/validate-data.mjs) et [tests automatisés](tests/).
+- [Provenance des jaquettes](data/assets.json) et [licences des polices Inter et Barlow Condensed](docs/licenses/). Les illustrations et les marques restent la propriété de leurs ayants droit. Le projet est indépendant de Metacritic.
