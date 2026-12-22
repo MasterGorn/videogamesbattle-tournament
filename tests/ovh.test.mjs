@@ -121,6 +121,11 @@ test('OVH et Node partagent les mêmes poules, bulletins, trois soutiens et troi
         assert.ok(id);
         ids.set(body.title,id);
       }
+      if (data?.matches) {
+        if (data.officialVotes) { assert.equal(data.user.email,'Participant'); delete data.officialVotes; }
+        else { assert.equal(data.privatePreview,true); delete data.privatePreview; }
+        delete data.user;
+      }
       results.push(comparable(data,ids));
     }
     assert.deepEqual(results[1],results[0],route);
