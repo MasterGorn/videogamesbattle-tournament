@@ -6,7 +6,8 @@ const number=n=>new Intl.NumberFormat(language()).format(n||0);
 const paths={bolt:'M13 2 4 14h7l-1 8 10-12h-7l1-8Z',arrow:'M5 12h14m-6-6 6 6-6 6',crown:'m3 6 5 5 4-7 4 7 5-5-2 13H5L3 6Z',grid:'M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z',bracket:'M4 3v6h6V3M4 15v6h6v-6M10 6h6v12h-6m6-6h5',heart:'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z',share:'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm12 7a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8.5 10.5l7-4m-7 7 7 4',check:'m5 12 4 4L19 6',clock:'M12 8v4l3 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z',users:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M13 3.1a4 4 0 0 1 0 7.8M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',search:'m21 21-4.4-4.4M19 10a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',close:'m6 6 12 12M6 18 18 6',lock:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',game:'M6 7h12c2 0 3 2 4 10s-4 4-6 0H8c-2 4-7 7-6 0S4 7 6 7Zm0 3v6m-3-3h6m7-1h.1m3 3h.1',external:'M14 3h7v7m0-7L10 14m0-11H3v18h18v-7',shuffle:'m3 4 18 16m-5 0h5v-5M3 20 21 4m-5 0h5v5',info:'M12 11v6m0-10h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z',download:'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4'};
 const icon=(name,cls='')=>`<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.game}"/></svg>`;
 const loadLocal=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
-let state,route=location.pathname,selectedMatch=route.startsWith('/duel/')?route.split('/')[2]:null;
+const pagePath=()=>location.pathname.replace(/\/$/,'')||'/';
+let state,route=pagePath(),selectedMatch=route.startsWith('/duel/')?route.split('/')[2]:null;
 let favourites=new Set(loadLocal('vgb-favourites',[])),skipped=new Set(),filter='all',query='',sort='seed',bracketTab='upper',gameLimit=48,busy=false,pendingVote=null,adminKey='',authReturn=null;
 let gameMap=new Map();
 const queueSeed=Math.random();
@@ -22,8 +23,8 @@ async function api(url,body,extra={}){const response=await fetch(url,{method:bod
 }
 async function refresh(renderNow=true){state=await api('/api/state');gameMap=new Map(state.games.map(x=>[x.id,x]));if(renderNow)render();}
 function toast(text){$('#toast').textContent=tr(text);$('#toast').classList.add('visible');setTimeout(()=>$('#toast').classList.remove('visible'),4500);}
-function navigate(url){history.pushState({},'',url);route=location.pathname;query='';gameLimit=48;if(preselectionOnly())filter='all';selectedMatch=route.startsWith('/duel/')?route.split('/')[2]:null;render();window.scrollTo({top:0,behavior:'instant'});}
-window.addEventListener('popstate',()=>{route=location.pathname;selectedMatch=route.startsWith('/duel/')?route.split('/')[2]:null;query='';if(preselectionOnly())filter='all';render();});
+function navigate(url){history.pushState({},'',url);route=pagePath();query='';gameLimit=48;if(preselectionOnly())filter='all';selectedMatch=route.startsWith('/duel/')?route.split('/')[2]:null;render();window.scrollTo({top:0,behavior:'instant'});}
+window.addEventListener('popstate',()=>{route=pagePath();selectedMatch=route.startsWith('/duel/')?route.split('/')[2]:null;query='';if(preselectionOnly())filter='all';render();});
 function nav(){const active=route.startsWith('/duel/')?'/':route;const links=[['/','bolt','L’arène'],['/poules','grid','Les poules'],['/tableau','bracket','Le tableau'],['/jeux','game','Les jeux'],['/propositions','heart','Propositions']];return `<header class="site-header"><div class="header-inner"><a href="/" data-nav class="logo" aria-label="Video Games Battle, accueil"><picture><source media="(max-width: 380px)" srcset="/assets/vgb-icone-couleur.svg"><img src="/assets/vgb-logo-horizontal-sombre.svg?v=2" alt="" width="1256" height="330"></picture></a><nav class="desktop-nav" aria-label="Navigation principale">${links.map(([url,i,name])=>`<a data-nav href="${url}" class="${active===url?'active':''}">${name}</a>`).join('')}</nav><div class="header-right"><select id="language" aria-label="Langue" lang="${language()}">${Object.entries(languages).map(([code,[flag,name]])=>`<option value="${code}" lang="${code}" ${language()===code?'selected':''}>${flag} ${name}</option>`).join('')}</select><a href="/regles" data-nav class="rules-link">Le concept ${icon('external')}</a><button class="btn btn-small ${state.user?'btn-outline':'btn-acid'}" data-action="${state.user?'profile':'login'}" aria-label="${state.user?'Mon parcours':'Rejoindre le tournoi'}">${state.user?icon('check'):icon('users')}<span>${state.user?'Mon parcours':'Rejoindre le tournoi'}</span></button></div></div></header><nav class="mobile-nav" aria-label="Navigation mobile">${links.map(([url,i,name])=>`<a data-nav href="${url}" class="${active===url?'active':''}">${icon(i)}<span>${name}</span></a>`).join('')}<a href="/profil" data-nav class="${active==='/profil'?'active':''}">${icon('heart')}<span>Moi</span></a></nav>`;}
 const pressLogo=id=>id?`/assets/media/${id}.png`:'';
 function mediaCard(name,url,logo,sponsor=false){
@@ -115,7 +116,11 @@ function selectionPreview(){
 function poolProgress(){
   const matches=state.matches.filter(m=>m.stage==='pool');
   if(!matches.length)return '';
-  const groups=Map.groupBy(matches,m=>m.groupId);
+  const groups=new Map();
+  for(const match of matches){
+    if(!groups.has(match.groupId))groups.set(match.groupId,[]);
+    groups.get(match.groupId).push(match);
+  }
   const count=matches.filter(m=>m.quotaReached).length;
   return `<section class="section pool-progress" aria-labelledby="pool-progress-title">
     <div class="selection-heading"><h2 id="pool-progress-title">Progression des duels de poule</h2><strong>${number(count)} / ${number(matches.length)} · ${tr('Seuil atteint')}</strong></div>
