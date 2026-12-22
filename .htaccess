@@ -1,0 +1,6 @@
+DirectoryIndex index.php
+Options -Indexes -MultiViews
+RewriteEngine On
+# Pass every request through PHP, even for files that really exist.
+RewriteRule ^index\.php$ - [L]
+RewriteRule ^ index.php [L]
