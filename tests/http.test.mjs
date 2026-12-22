@@ -20,6 +20,9 @@ test('API : connexion locale, nonce, vote unique, confidentialité, refus et exp
   assert.equal(initial.matches.length,896);
   assert.equal(initial.matches.filter(m=>m.status==='open').length,854);
   assert.equal(initial.matches.filter(m=>m.status==='pending').length,42);
+  assert.equal(initial.nominations.slots,3);
+  assert.deepEqual(initial.nominations.goty,[2027,2028,2029].map((awardYear,i)=>({awardYear,seed:254+i,gameId:null})));
+  assert.equal((await req('/api/admin/goty',{})).r.status,403);
   const firstMatch=initial.matches.find(m=>m.status==='open');
   const waitingMatch=initial.matches.find(m=>m.status==='pending');
   assert.equal((await req('/api/nominations',{title:'A game'})).r.status,401);
@@ -33,22 +36,23 @@ test('API : connexion locale, nonce, vote unique, confidentialité, refus et exp
   assert.equal((await req('/api/vote',{matchId:waitingMatch.id,gameId:waitingMatch.gameA})).r.status,409);
   const headers={Authorization:'Bearer test-admin'};
   assert.equal((await req('/api/admin/start',{},headers)).data.code,'tournament_started');
+  assert.equal((await req('/api/admin/goty',{awardYear:2030},{Authorization:'Bearer test-admin'})).data.code,'invalid_goty');
   const entry=title=>({title,platform:'PC',year:2001});
   assert.equal((await req('/api/nominations',entry(initial.games[0].title))).data.code,'duplicate_nomination');
-  for(let i=1;i<=7;i++) assert.equal((await req('/api/nominations',entry('Community fixture '+i))).r.status,200);
+  for(let i=1;i<=4;i++) assert.equal((await req('/api/nominations',entry('Community fixture '+i))).r.status,200);
   assert.equal((await req('/api/nominations',entry('community fixture 1'))).data.code,'duplicate_nomination');
   const candidates=(await req('/api/state')).data.nominations.candidates;
   const support=(id,value=true)=>req('/api/nominations/support',{id,support:value});
-  for(const {id} of candidates.slice(0,6)) assert.equal((await support(id)).r.status,200);
+  for(const {id} of candidates.slice(0,3)) assert.equal((await support(id)).r.status,200);
   assert.equal((await support(candidates[0].id)).r.status,200);
-  assert.equal((await support(candidates[6].id)).data.code,'nomination_limit');
-  assert.equal((await support(candidates[5].id,false)).r.status,200);
-  assert.equal((await support(candidates[6].id)).r.status,200);
+  assert.equal((await support(candidates[3].id)).data.code,'nomination_limit');
+  assert.equal((await support(candidates[2].id,false)).r.status,200);
+  assert.equal((await support(candidates[3].id)).r.status,200);
   // Seed the other voters, then cross the real production threshold through the HTTP endpoint.
   const db=new DatabaseSync(path.join(dir,'tournament.sqlite'));
   const user=db.prepare('INSERT INTO users VALUES(?,?,0)');
   const insert=db.prepare('INSERT INTO nomination_votes VALUES(?,?)');
-  const winners=[...candidates.slice(0,5),candidates[6]];
+  const winners=[...candidates.slice(0,2),candidates[3]];
   db.exec('BEGIN');
   for(let i=0;i<2500;i++){
     const id='fixture-'+i;
@@ -74,12 +78,15 @@ test('API : connexion locale, nonce, vote unique, confidentialité, refus et exp
   }
   db.close();
   const before=(await req('/api/state')).data;
-  assert.equal(before.phase,'pools');
-  assert.equal(before.games.length,256);
+  assert.equal(before.phase,'community');
+  assert.equal(before.games.length,253);
+  assert.equal(before.stats.open,875);
+  assert.equal(before.matches.filter(m=>m.status==='pending').length,21);
+  assert.equal((await req('/api/nominations',entry('Closed'))).data.code,'nominations_closed');
   assert.equal(before.myVotes[firstMatch.id],firstMatch.gameA);
   assert.equal(before.matches.find(m=>m.id===firstMatch.id).openedAt,firstMatch.openedAt);
   assert.equal(before.matches.length,896);
-  assert.deepEqual(before.games.slice(250).map(game=>game.id),[...candidates.slice(0,5),candidates[6]].map(game=>game.id));
+  assert.deepEqual(before.games.slice(250).map(game=>game.id),[...candidates.slice(0,2),candidates[3]].map(game=>game.id));
   assert.equal((await support(candidates[0].id,false)).data.code,'nominations_closed');
   const m=before.matches.find(m=>m.id!==firstMatch.id);
   assert.equal(m.votesA,null);
