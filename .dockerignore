@@ -1,4 +1,7 @@
 .env
+.env.*
+.vercel
+private-output
 runtime
 node_modules
 tests
