@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Private rehearsal only. The caller supplies the authenticated session ID
+ * Official pool voting. The caller supplies the authenticated session ID
  * and a private SQLite path outside the web root. No public accounts or admin.
  */
 function vgb_api(string $dbPath, string $route, string $userId, array $body): array
@@ -87,14 +87,14 @@ final class VgbPrivateTournament
             }
             $edition = $this->query('SELECT started_at, catalogue FROM vgb_private_edition WHERE id=1')->fetch();
             if (!$edition || $edition['catalogue'] !== $this->digest) {
-                throw new RuntimeException('Catalogue incompatible avec cette recette.', 503);
+                throw new RuntimeException('Catalogue incompatible avec cette édition.', 503);
             }
             $this->startedAt = $edition['started_at'];
             $this->selected = $this->query('SELECT n.id,n.title,n.platform,n.year,q.seed
                 FROM qualifications q JOIN nominations n ON n.id=q.game_id ORDER BY q.seed')->fetchAll();
             if ($write) {
                 $this->query('INSERT OR IGNORE INTO users (id,email,created_at) VALUES (?,?,?)',
-                    [$this->userId, $this->userId . '@test.invalid', $this->now]);
+                    [$this->userId, $this->userId . '@voter.invalid', $this->now]);
                 if ($route === 'POST /api/vote') {
                     $this->vote($body);
                 } elseif (count($this->selected) >= self::SLOTS) {
@@ -126,7 +126,7 @@ final class VgbPrivateTournament
             return;
         }
         if ($tables) {
-            throw new RuntimeException('Base non dédiée à cette recette.', 503);
+            throw new RuntimeException('Base non dédiée à cette édition.', 503);
         }
         $this->db->exec(<<<'SQL'
             CREATE TABLE vgb_private_edition(id INTEGER PRIMARY KEY CHECK(id=1),started_at INTEGER NOT NULL,catalogue TEXT NOT NULL);
@@ -392,7 +392,7 @@ final class VgbPrivateTournament
         }
         ksort($qualified, SORT_NUMERIC);
         $provisional = array_values($qualified);
-        // No award assignment in the rehearsal. Three groups necessarily remain incomplete.
+        // Award assignment is handled separately. Three groups necessarily remain incomplete.
         return [
             'phase' => 'community', 'provisional' => $provisional, 'provisionalMatches' => self::bracketPreview($provisional),
             'startedAt' => $this->startedAt, 'champion' => null, 'rules' => self::RULES, 'groups' => $groups,
@@ -400,7 +400,7 @@ final class VgbPrivateTournament
             'stats' => ['votes' => $votes, 'voters' => $this->query('SELECT COUNT(DISTINCT user_id) FROM votes')->fetchColumn(),
                 'closed' => 0, 'open' => $open],
             'matches' => $matches,
-            'ok' => true, 'privatePreview' => true, 'user' => ['email' => 'Testeur'], 'development' => false,
+            'ok' => true, 'officialVotes' => true, 'user' => ['email' => 'Participant'], 'development' => false,
             'turnstileSiteKey' => null, 'contact' => null, 'catalogueDate' => '2026-11-11', 'sponsors' => (object)[], 'ads' => (object)[],
         ] + $selection;
     }

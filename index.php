@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// OVH dedicated private rehearsal. No file in this checkout is served directly.
+// OVH official edition behind the private gate. No file in this checkout is served directly.
 ini_set('display_errors', '0');
 umask(0077);
 header('Cache-Control: private, no-store, max-age=0');
@@ -51,6 +51,7 @@ p{color:#ffb297;margin:0 0 16px;font-size:14px}
 </style></head><body><main>
 <img alt="Video Games Battle" width="1256" style="height:auto" src="data:image/svg+xml;base64,{$logo}">
 <form method="post" action="/_access"><h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg>Accès privé</h1>
+<p>Votes officiels · Chaque choix en duel est définitif. Garde le même navigateur et son cookie de vote pour retrouver tes choix.</p>
 <input type="hidden" name="next" value="{$target}">
 <label for="password">Mot de passe</label><input id="password" type="password" name="password" autocomplete="current-password" maxlength="160" required>
 {$hint}<button>Entrer dans l’arène &nbsp; →</button></form></main></body></html>
@@ -156,6 +157,10 @@ try {
         header('Location: '.$origin.$target,true,302);
         exit;
     }
+    if ($read && $host!=='www.videogamesbattle.com') {
+        header('Location: https://www.videogamesbattle.com'.$target,true,302);
+        exit;
+    }
     if (!$read) {
         if (($_SERVER['HTTP_ORIGIN']??'')!==$origin || ($_SERVER['HTTP_SEC_FETCH_SITE']??'')==='cross-site') deny(403,'invalid_origin');
         if ((int)($_SERVER['CONTENT_LENGTH']??0)>16384) deny(413,'request_too_large');
@@ -166,7 +171,7 @@ try {
     if (!is_file($credentials)) deny(503,'setup_required');
     $hash=trim(file_get_contents($credentials));
     if (strlen($hash)!==60) deny(503,'setup_required');
-    $version=hash('sha256',$hash.$host);
+    $version=hash('sha256','official-v1'.$hash.$host);
     if ($method==='POST' && $path==='/_access') {
         $pass=$_POST['password']??null;
         $next=$_POST['next']??'/';
@@ -175,7 +180,11 @@ try {
         if (!is_string($pass) || strlen($pass)>64 || str_contains($pass,"\0") || !password_verify($pass,$hash)) gate($next,'Mot de passe incorrect.');
         startSession();
         session_regenerate_id(true);
-        $_SESSION=['vgb'=>bin2hex(random_bytes(16)),'until'=>time()+VGB_TTL,'version'=>$version];
+        // The persistent browser token never grants access without the password session.
+        $token=$_COOKIE['__Host-VGBVoter']??'';
+        if (!is_string($token) || !preg_match('/^[a-f0-9]{64}$/D',$token)) $token=bin2hex(random_bytes(32));
+        setcookie('__Host-VGBVoter',$token,['expires'=>time()+365*86400,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
+        $_SESSION=['vgb'=>hash('sha256',$token),'until'=>time()+VGB_TTL,'version'=>$version];
         session_write_close();
         header('Location: '.$next,true,303);
         exit;
@@ -198,9 +207,10 @@ try {
     }
     if (str_starts_with($path,'/api/')) {
         require_once __DIR__.'/tournament.php';
+        if (!$read && ($_SERVER['HTTP_X_VGB_EDITION']??'')!=='official-v1') deny(409,'reload_required');
         $body=$read?[]:jsonBody();
-        $result=vgb_api($dir.'/rehearsal.sqlite',$method.' '.$path,$user,$body);
-        if ($path==='/api/account/export') header('Content-Disposition: attachment; filename="mes-tests-vgb.json"');
+        $result=vgb_api($dir.'/official.sqlite',$method.' '.$path,$user,$body);
+        if ($path==='/api/account/export') header('Content-Disposition: attachment; filename="mes-votes-vgb.json"');
         reply(200,$result);
     }
     if ($read) serveFile($path,$origin);
@@ -213,5 +223,5 @@ try {
         if (preg_match('/^[a-z_]+$/D',$message)) $response['code']=$message;
         reply($status,$response);
     }
-    reply(503,['code'=>'preview_unavailable','error'=>'Accès temporairement indisponible.']);
+    reply(503,['code'=>'tournament_unavailable','error'=>'Accès temporairement indisponible.']);
 }
