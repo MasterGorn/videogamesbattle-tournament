@@ -2,6 +2,9 @@ import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomUUID } from 'node:crypto';
 
 export const RULES = Object.freeze({ minVotes: 10000, nominationVotes: 2501, minDurationMs: 14 * 86400000, groups: 32, perGroup: 8, qualifyPerGroup: 4 });
+const wildcardCount=3;
+const gotyYears=[2027,2028,2029];
+const gotySeed=awardYear=>256-gotyYears.length+1+gotyYears.indexOf(awardYear);
 export function awardPoints(a,b) {
   if (a === b) return [0,0];
   const close = Math.max(a,b) * 100 <= (a+b) * 55;
@@ -66,22 +69,26 @@ export function createTournament({path=':memory:',games,now=()=>Date.now(),rules
   const audit=(action,detail)=>db.prepare('INSERT INTO audit(action,detail,created_at) VALUES(?,?,?)').run(action,JSON.stringify(detail),now());
   const digest=createHash('sha256').update(JSON.stringify(games.map(g=>[g.id,g.seed,g.score]))).digest('hex');
   if(getMeta('catalogue') && getMeta('catalogue')!==digest) throw new Error('Catalogue différent de celui de cette édition. Utilisez une nouvelle base pour une nouvelle édition.');
-  const wildcardCount=6;
-  const rankedGames=games.slice(0,256-wildcardCount);
+  const rankedGames=games.slice(0,256-wildcardCount-gotyYears.length);
   const titleKey=title=>title.normalize('NFKD').toLowerCase().replace(/\s*\(\d{4}\)\s*$/u,'').replace(/[^\p{L}\p{N}]/gu,'');
-  const rankedTitles=new Set(rankedGames.map(game=>titleKey(game.title)));
+  const rankedTitles=new Set(rankedGames.flatMap(game=>[game.title,...(game.aliases??[])]).map(titleKey));
   db.exec(`CREATE TABLE IF NOT EXISTS nominations(id TEXT PRIMARY KEY,title_key TEXT NOT NULL UNIQUE,title TEXT NOT NULL,platform TEXT NOT NULL,year INTEGER NOT NULL,user_id TEXT NOT NULL REFERENCES users(id));
   CREATE TABLE IF NOT EXISTS nomination_votes(user_id TEXT NOT NULL REFERENCES users(id),nomination_id TEXT NOT NULL REFERENCES nominations(id),PRIMARY KEY(user_id,nomination_id));
   CREATE INDEX IF NOT EXISTS nomination_votes_candidate ON nomination_votes(nomination_id);`);
   const phase=()=>getMeta('phase');
   const wildcards=()=>JSON.parse(getMeta('wildcards')||'[]');
+  const gotyGames=()=>JSON.parse(getMeta('gotyGames')||'[]');
+  const isGoty=key=>gotyGames().some(game=>titleKey(game.title)===key);
   const selectedGames=()=>{
     if(!getMeta('communityEdition')) return games;
-    return [...rankedGames,...wildcards()];
+    return [...rankedGames,...wildcards(),...gotyGames()];
   };
   function currentGroups() {
-    const participants=selectedGames();
-    while(participants.length<256)participants.push(null);
+    if(!getMeta('communityEdition'))return snakeGroups(games);
+    // A later award may be filled before any of the earlier slots.
+    // Never shift a participant once their seven matches have opened.
+    const participants=Array(256).fill(null);
+    for(const game of selectedGames())participants[game.seed-1]=game;
     return snakeGroups(participants);
   }
   function nominationState(userId) {
@@ -89,7 +96,11 @@ export function createTournament({path=':memory:',games,now=()=>Date.now(),rules
       MAX(CASE WHEN v.user_id=? THEN 1 ELSE 0 END) supported
       FROM nominations n LEFT JOIN nomination_votes v ON v.nomination_id=n.id
       GROUP BY n.id ORDER BY votes DESC,n.rowid ASC`).all(userId??null);
-    return {slots:wildcardCount,candidates,selected:wildcards().map(game=>game.id)};
+    const winners=gotyGames();
+    const goty=gotyYears.map(awardYear=>({
+      awardYear,seed:gotySeed(awardYear),gameId:winners.find(g=>g.awardYear===awardYear)?.id??null
+    }));
+    return {slots:wildcardCount,candidates,selected:wildcards().map(game=>game.id),goty};
   }
   const fail=(code,status=400)=>{throw Object.assign(new Error(code),{status,code});};
   function requireNominationsOpen(){if(phase()!=='community'||wildcards().length===wildcardCount)fail('nominations_closed',409);}
@@ -101,7 +112,7 @@ export function createTournament({path=':memory:',games,now=()=>Date.now(),rules
       year=Number(year);
       const key=titleKey(title);
       if(!key||title.length>120||!platform||platform.length>60||!Number.isInteger(year)||year<1950||year>new Date(now()).getUTCFullYear())fail('invalid_nomination');
-      if(rankedTitles.has(key)||db.prepare('SELECT 1 FROM nominations WHERE title_key=?').get(key))fail('duplicate_nomination',409);
+      if(rankedTitles.has(key)||isGoty(key)||db.prepare('SELECT 1 FROM nominations WHERE title_key=?').get(key))fail('duplicate_nomination',409);
       db.prepare('INSERT INTO nominations VALUES(?,?,?,?,?,?)').run('community-'+randomUUID(),key,title,platform,year,userId);
     });
   }
@@ -138,6 +149,47 @@ export function createTournament({path=':memory:',games,now=()=>Date.now(),rules
     if(eligible.length)setMeta('wildcards',JSON.stringify(selected));
     return eligible.length>0;
   }
+  function assignGoty(input) {
+    return tx(()=>{
+      if(phase()!=='community')fail('goty_closed',409);
+      const readYear=value=>typeof value==='string'&&/^\d{4}$/.test(value)?Number(value):value;
+      const clean=value=>typeof value==='string'?value.trim():'';
+      const awardYear=readYear(input?.awardYear),year=readYear(input?.year);
+      const title=clean(input?.title),platform=clean(input?.platform),source=clean(input?.source);
+      const key=titleKey(title);
+      const url=URL.parse(source);
+      if(!gotyYears.includes(awardYear)||!Number.isInteger(year)||year<1950||year>awardYear||
+        !key||title.length>120||!platform||platform.length>60||source.length>2048||
+        !/^https:\/\//i.test(source)||url?.protocol!=='https:'||url.username||url.password)fail('invalid_goty');
+      if(awardYear>new Date(now()).getUTCFullYear())fail('goty_future',409);
+      const winners=gotyGames();
+      if(winners.some(game=>game.awardYear===awardYear))fail('goty_assigned',409);
+      if(rankedTitles.has(key)||isGoty(key)||wildcards().some(game=>titleKey(game.title)===key))fail('duplicate_goty',409);
+
+      // An unqualified nominee no longer needs support. Release its supporters'
+      // slots in the same transaction as the award and the new pool matches.
+      const candidate=db.prepare('SELECT id FROM nominations WHERE title_key=?').get(key);
+      if(candidate) {
+        const {changes}=db.prepare('DELETE FROM nomination_votes WHERE nomination_id=?').run(candidate.id);
+        db.prepare('DELETE FROM nominations WHERE id=?').run(candidate.id);
+        audit('nomination-promoted-to-goty',{id:candidate.id,awardYear,released:changes});
+      }
+      const game={id:'goty-'+awardYear,seed:gotySeed(awardYear),awardYear,source:url.href,
+        title,platform,year,score:null,coverLocal:'/assets/icon.png'};
+      winners.push(game);
+      setMeta('gotyGames',JSON.stringify(winners.sort((a,b)=>a.seed-b.seed)));
+      audit('goty-assigned',game);
+      openAvailablePools();
+      return game;
+    });
+  }
+  // The old six-slot edition may already have awarded seeds 254–256 or
+  // accepted four or more supports per voter. Never choose which votes to drop.
+  if(getMeta('communityEdition')&&(wildcards().length>wildcardCount||
+    db.prepare('SELECT 1 FROM nomination_votes GROUP BY user_id HAVING COUNT(*)>? LIMIT 1').get(wildcardCount))) {
+    db.close();
+    throw new Error('Édition incompatible : plus de trois jeux élus ou plus de trois soutiens par compte. Conservez cette base et utilisez un nouveau DATA_DIR.');
+  }
   if(!getMeta('voters'))setMeta('voters',db.prepare('SELECT COUNT(DISTINCT user_id) n FROM votes').get().n);
   const format=`${RULES.groups}x${RULES.perGroup}:${RULES.qualifyPerGroup}`;
   const hasResults=()=>db.prepare('SELECT 1 FROM votes LIMIT 1').get() ||
@@ -161,7 +213,11 @@ export function createTournament({path=':memory:',games,now=()=>Date.now(),rules
     const date=now();
     insertPoolMatches(currentGroups(),date);
     if(!getMeta('startedAt'))setMeta('startedAt',date);
-    if(wildcards().length===wildcardCount)setMeta('phase','pools');
+    if(wildcards().length===wildcardCount&&gotyGames().length===gotyYears.length)setMeta('phase','pools');
+  }
+  if(community&&!getMeta('communityEdition')&&hasResults()) {
+    db.close();
+    throw new Error('Cette édition sans places réservées possède déjà des résultats. Conservez cette base et utilisez un nouveau DATA_DIR.');
   }
   if(!getMeta('communityEdition')&&community&&(!phase()||['setup','pools'].includes(phase()))) tx(()=>{
     if(getMeta('communityEdition')||!(!phase()||['setup','pools'].includes(phase()))||hasResults())return;
@@ -302,5 +358,5 @@ export function createTournament({path=':memory:',games,now=()=>Date.now(),rules
       stats:{votes:all.reduce((n,m)=>n+m.votesA+m.votesB,0),voters:Number(getMeta('voters')||0),closed:all.filter(m=>m.status==='closed').length,open:all.filter(m=>m.status==='open').length},
       matches:all.map(m=>{const total=m.votesA+m.votesB;return {...m,total,quotaReached:reachedQuota(m),...(!mine[m.id]&&m.status!=='closed'?{votesA:null,votesB:null}:{})};})};
   }
-  return {db,get games(){return selectedGames();},get groups(){return currentGroups();},rules,matches,match,standings,state,start,tick,vote,nominationState,nominate,supportNomination,getMeta,setMeta,audit,close:()=>db.close()};
+  return {db,get games(){return selectedGames();},get groups(){return currentGroups();},rules,matches,match,standings,state,start,tick,vote,nominationState,nominate,supportNomination,assignGoty,getMeta,setMeta,audit,close:()=>db.close()};
 }
